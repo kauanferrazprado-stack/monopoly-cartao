@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Monopoly Cartão Eletrônico</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<style>
+*{box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{margin:0;height:100vh;overflow:hidden}
+.bg{position:fixed;inset:0;background:#0a3d2f;filter:blur(14px)}
+.machine{position:relative;z-index:1;width:340px;margin:auto;top:50%;transform:translateY(-50%);
+background:#e6e6e6;border-radius:20px;padding:18px;box-shadow:0 20px 40px rgba(0,0,0,.4)}
+.screen{background:#bfc7c9;border-radius:8px;height:50px;padding:10px;font-size:22px;text-align:right}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:15px}
+button{height:52px;border:none;border-radius:10px;font-size:18px}
+.plus{background:#2ecc71;color:#fff}
+.minus{background:#e74c3c;color:#fff}
+.transfer{background:#bdc3c7}
+.unit{background:#95a5a6}
+.clear{background:#7f8c8d;color:#fff}
+.cards{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.card{background:linear-gradient(135deg,#ddd,#aaa);padding:10px;border-radius:8px;font-size:13px}
+.card.selected{outline:3px solid #2980b9}
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+
+<div class="machine">
+  <div class="screen" id="screen">0</div>
+
+  <div class="keys">
+    <button class="plus">+</button>
+    <button class="transfer">↔</button>
+    <button class="minus">−</button>
+
+    <button data-n="7">7</button><button data-n="8">8</button><button data-n="9">9</button>
+    <button data-n="4">4</button><button data-n="5">5</button><button data-n="6">6</button>
+    <button data-n="1">1</button><button data-n="2">2</button><button data-n="3">3</button>
+
+    <button class="clear">C</button>
+    <button data-n="0">0</button>
+    <button class="unit">K</button>
+  </div>
+
+  <div class="cards" id="cards"></div>
+</div>
+
+<script>
+const screen=document.getElementById('screen')
+const cardsEl=document.getElementById('cards')
+
+let value=''
+let unit='K'
+let mode=null
+let from=null,to=null
+
+let cards=JSON.parse(localStorage.getItem('cards'))||[
+{name:'Cartão 1',balance:5000000},
+{name:'Cartão 2',balance:5000000},
+{name:'Cartão 3',balance:5000000},
+{name:'Cartão 4',balance:5000000},
+{name:'Cartão 5',balance:5000000},
+]
+
+function vibrate(){navigator.vibrate&&navigator.vibrate(50)}
+
+function render(){
+cardsEl.innerHTML=''
+cards.forEach((c,i)=>{
+let d=document.createElement('div')
+d.className='card'
+d.innerHTML=`<b>${c.name}</b><br>Saldo: R$ ${c.balance.toLocaleString('pt-BR')}`
+d.onclick=()=>select(i,d)
+cardsEl.appendChild(d)
+})
+localStorage.setItem('cards',JSON.stringify(cards))
+}
+
+function select(i,el){
+document.querySelectorAll('.card').forEach(c=>c.classList.remove('selected'))
+el.classList.add('selected')
+if(mode==='plus')to=i
+if(mode==='minus')from=i
+}
+
+function num(n){value+=n;screen.textContent=value;vibrate()}
+function clearAll(){value='';screen.textContent='0'}
+function toggleUnit(){unit=unit==='K'?'M':'K';document.querySelector('.unit').textContent=unit}
+function amount(){return parseInt(value||0)*(unit==='K'?1000:1000000)}
+
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>num(b.dataset.n))
+document.querySelector('.clear').onclick=()=>clearAll()
+document.querySelector('.unit').onclick=()=>toggleUnit()
+
+document.querySelector('.plus').onclick=()=>{mode='plus';cardsEl.style.display='grid';render()}
+document.querySelector('.minus').onclick=()=>{mode='minus';cardsEl.style.display='grid';render()}
+document.querySelector('.transfer').onclick=()=>{
+if(from!==null&&to!==null&&amount()>0&&cards[from].balance>=amount()){
+cards[from].balance-=amount()
+cards[to].balance+=amount()
+render();clearAll();vibrate()
+}
+}
+</script>
+</body>
+</html>
